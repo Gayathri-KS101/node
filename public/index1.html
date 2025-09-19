@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quiz App</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 500px;
+            margin: 50px auto;
+            padding: 20px;
+        }
+        .container {
+            text-align: center;
+            border: 1px solid #ccc;
+            padding: 30px;
+            border-radius: 10px;
+        }
+        input {
+            padding: 10px;
+            font-size: 16px;
+            width: 200px;
+            margin: 10px;
+        }
+        button {
+            padding: 10px 20px;
+            font-size: 16px;
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+        .result {
+            margin-top: 20px;
+            font-size: 18px;
+            font-weight: bold;
+        }
+        .correct { color: green; }
+        .incorrect { color: red; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h2>What is the capital of France?</h2>
+        
+        <input type="text" id="answer" placeholder="Enter your answer">
+        <br>
+        <button onclick="submitAnswer()">Submit</button>
+        
+        <div id="attempts">Attempts left: 5</div>
+        <div id="result" class="result"></div>
+    </div>
+
+    <script>
+        let attemptsLeft = 5;
+        
+        function submitAnswer() {
+            const answer = document.getElementById('answer').value;
+            
+            if (!answer) {
+                alert('Please enter an answer');
+                return;
+            }
+            
+            // Send answer to server
+            fetch('/check-answer', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ answer: answer })
+            })
+            .then(response => response.json())
+            .then(data => {
+                const resultDiv = document.getElementById('result');
+                
+                if (data.correct) {
+                    resultDiv.innerHTML = 'Correct! Well done!';
+                    resultDiv.className = 'result correct';
+                    document.querySelector('button').disabled = true;
+                    document.getElementById('answer').disabled = true;
+                } else {
+                    attemptsLeft--;
+                    document.getElementById('attempts').innerHTML = 'Attempts left: ' + attemptsLeft;
+                    
+                    if (attemptsLeft > 0) {
+                        resultDiv.innerHTML = 'Wrong! Try again.';
+                        resultDiv.className = 'result incorrect';
+                        document.getElementById('answer').value = '';
+                    } else {
+                        resultDiv.innerHTML = 'Game Over! Answer was: ' + data.correctAnswer;
+                        resultDiv.className = 'result incorrect';
+                        document.querySelector('button').disabled = true;
+                        document.getElementById('answer').disabled = true;
+                    }
+                }
+            });
+        }
+        
+        // Allow Enter key to submit
+        document.getElementById('answer').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                submitAnswer();
+            }
+        });
+    </script>
+</body>
+</html>
